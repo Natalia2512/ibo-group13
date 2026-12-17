@@ -59,7 +59,7 @@ lock = threading.Lock()
 RANGE = {"temperature_": (-40, 60), "outdoor_temperature": (-40, 60), "outdoor_humidity": (0, 100),
          "wind_speed": (0, 80), "solar_direct": (0, 1500), "solar_diffuse": (0, 1000),
          "heating_kw": (0, 1e4), "cooling_kw": (0, 1e4), "electricity_kw": (0, 1e4),
-         "setpoint_": (0, 40), "occupancy": (0, 50), "shading_": (0, 1)}
+         "setpoint_": (0, 100), "occupancy": (0, 50), "shading_": (0, 1)}
 
 # Max plausible change between two consecutive readings of the same point (one simulation step).
 MAX_JUMP = {"temperature_": 5.0, "outdoor_temperature": 5.0}
@@ -78,8 +78,9 @@ def _rule(table, point):
     return None
 
 
+
 def check(run, point, value):
-    """True if the value can be stored. Cumulative energies (..._kwh) have no range: they only grow."""
+    """True if the value can be stored."""
     rng = _rule(RANGE, point)
     if rng and not (rng[0] <= value <= rng[1]):
         print(f"dropped (out of range {rng}): {run}/{point} = {value}", flush=True)
@@ -88,14 +89,14 @@ def check(run, point, value):
     prev = last.get((run, point))
     jump = _rule(MAX_JUMP, point)
     if prev and jump is not None and abs(value - prev[0]) > jump:
-        print(f"dropped (jump > {jump}): {run}/{point} {prev[0]} -> {value}", flush=True)
-        return False
+        print(f"warning (jump > {jump}): {run}/{point} {prev[0]} -> {value}", flush=True)
 
     repeats = prev[1] + 1 if prev and value == prev[0] else 1
     last[(run, point)] = (value, repeats)
     if repeats == STUCK_AFTER and point.startswith(CHECK_STUCK):
         print(f"warning (stuck?): {run}/{point} = {value} for {STUCK_AFTER} readings", flush=True)
     return True
+
 
 
 # ===========================================================================
@@ -139,7 +140,7 @@ def flusher():
 # 5. The service
 # ===========================================================================
 def on_message(client, userdata, msg):
-    if not msg.payload:                             # empty retained message: an old value being cleared
+    if msg.retain or not msg.payload:                             # empty retained message: an old value being cleared
         return
     try:
         parts = msg.topic.split("/")                # group13/<run>/<point>  or  group13/<run>/setpoint/<zone>
@@ -160,7 +161,7 @@ def on_message(client, userdata, msg):
 def main():
     threading.Thread(target=flusher, daemon=True).start()
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="subscriber_group13")
-    client.on_connect = lambda c, u, flags, rc, props: (c.subscribe([(f"{PREFIX}/+/#", 0)]),
+    client.on_connect = lambda c, u, flags, rc, props: (c.subscribe([(f"{PREFIX}/+/#", 1)]),
                                                        print(f"connected, listening to {PREFIX}/+/#", flush=True))
     client.on_message = on_message
     client.connect(HOST, PORT)
