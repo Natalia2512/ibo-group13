@@ -1,6 +1,7 @@
 # Report – how to work on it
 
 The PDF is compiled automatically by GitHub at every push.
+Read it online (always the latest version): https://natalia2512.github.io/ibo-group13/report.pdf
 To download it: **Actions** tab → latest "Build report" run → **Artifacts** → `report-pdf`.
 
 ## Who edits what

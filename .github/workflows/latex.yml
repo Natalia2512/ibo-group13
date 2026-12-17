@@ -2,8 +2,17 @@ name: Build report
 
 on:
   push:
-    paths: ["report/**"]
+    paths: ["report/**", ".github/workflows/latex.yml"]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -15,8 +24,26 @@ jobs:
         with:
           working_directory: report
           root_file: main.tex
-      - name: Upload PDF
+      - name: Upload PDF (download copy)
         uses: actions/upload-artifact@v4
         with:
           name: report-pdf
           path: report/main.pdf
+      - name: Prepare web page
+        run: |
+          mkdir -p site
+          cp report/main.pdf site/report.pdf
+          printf '<!doctype html><meta http-equiv="refresh" content="0; url=report.pdf"><a href="report.pdf">Group 13 report (PDF)</a>' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
