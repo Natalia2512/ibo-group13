@@ -1,0 +1,92 @@
+% ============================================================================
+% Group 13 - Intelligent Building Optimisation - AY 2026-27
+% Main file: do NOT write section content here. Each section lives in sections/.
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Language, fonts, layout ----------
+\usepackage[british]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{1.5em}
+
+% ---------- Maths, units, tables, figures ----------
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}            % \SI{26}{\celsius}, \SI{461}{\kilo\watt\hour}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}           % \toprule \midrule \bottomrule
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single}
+
+% ---------- Header / footer (as in the reference reports) ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small Group 13 / Intelligent Building Optimisation -- AY 2026-27}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+
+% ---------- Links and references ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+% ---------- Placeholder helper (remove before delivery) ----------
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{[TO CHECK: #1]}}
+
+% ============================================================================
+\begin{document}
+
+% ---------- Title page ----------
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\large Politecnico di Torino\par}
+  \vspace{0.5cm}
+  {\large Intelligent Building Optimisation -- AY 2026/27\par}
+  {\normalsize Profs. M. Chiesa and L. Bottaccioli\par}
+  \vspace{2.5cm}
+  {\Huge\bfseries Design and Operational Optimisation\\[0.3cm] of a Residential Flat in Larnaca\par}
+  \vspace{1cm}
+  {\Large Res\_flat2 -- Group 13\par}
+  \vfill
+  {\large
+  Natalia Giovanna Florio \\
+  Mahsa \todo{surname} \\
+  Pooriya \todo{surname} \\
+  Syed Umer Farooq \\
+  Zaynab \todo{surname} \par}
+  \vspace{1.5cm}
+  {\large \todo{delivery date}\par}
+\end{titlepage}
+
+\input{sections/00_abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_building_model}
+\input{sections/03_design_optimisation}
+\input{sections/04_vbms_control}
+\input{sections/05_data_visualisation}
+\input{sections/06_analysis}
+\input{sections/07_conclusion}
+
+\newpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendix
+\input{sections/08_annex}
+
+\end{document}
