@@ -9,9 +9,9 @@ To download it: **Actions** tab → latest "Build report" run → **Artifacts** 
 | Section | Content | Owner |
 |---|---|---|
 | Abstract, Keywords, Executive Summary (`00_abstract.tex`) | written last, from all sections | all (merged by the editor) |
-| **1 Introduction** (`01_introduction.tex`) | 1.1 Background · 1.2 Objectives | all (merged by the editor) |
+| **1 Introduction** (`01_introduction.tex`) | 1.1 Background · 1.2 Objectives and project workflow (one pipeline figure of the whole project) | all (merged by the editor) |
 | | 1.3 State of the Art: 1.3.1 Surrogate modelling and design optimisation · 1.3.2 BMS and real-time control · 1.3.3 Energy signature · 1.3.4 Data-driven energy prediction | each person writes the subsection on their own topic (min. 3 papers in total) |
-| **2 Building model and data** (`02_building_model.tex`) | 2.1 Res_flat2 IDF description (zones, materials, windows, HVAC, ventilation, lighting, schedules) · 2.2 IDF objects modified · 2.3 KPIs and energy conversion (J→kWh, COP/EER, primary energy) | Zaynab |
+| **2 Building model and data** (`02_building_model.tex`) | 2.1 Res_flat2 IDF description (3D view of the model with the thermal zones; zones, materials, windows, HVAC, ventilation, lighting, schedules) · 2.2 IDF objects modified · 2.3 KPIs and energy conversion (J→kWh, COP/EER, primary energy) | Zaynab |
 | | 2.4 Weather files: Larnaca TMY (design) and Larnaca 2025 ERA5/Open-Meteo EPW (operation) | Syed |
 | **3 Phase 1 – Design optimisation** (`03_design_optimisation.tex`) | 3.1 Design of experiment (Eppy/BESOS) · 3.2 Surrogate model · 3.3 Optimisation · 3.4 Optimal IDF and physical validation | Mahsa |
 | **4 Phase 2 – Virtual BMS and control** (`04_vbms_control.tex`) | 4.1 Architecture (FMU → gateway → MQTT → subscriber → InfluxDB → Grafana) · 4.2 EMS sensors and actuators · 4.3 FMU export and gateway · 4.4 Controller logic · 4.5 Baseline vs controlled results | Pooriya |
@@ -32,7 +32,7 @@ Edit **only your own file or subsection**. This avoids merge conflicts.
 3. Add citations to `references.bib` with the key `firstauthorYEARword`, and cite them with `\cite{key}`.
 4. Mark anything you still need to check with `\todo{...}`: it shows in red in the PDF.
 5. Before you start working, **pull** (GitHub Desktop → Fetch origin → Pull). When you finish, commit and **push**.
-6. Final numbers come from the corrected annual FMU runs (2025).
+6. Final numbers come from the corrected v2 annual FMU runs (2025, shading control fixed). Do not use v1 numbers.
 
 ## Compile locally (optional)
 
