@@ -7,20 +7,99 @@
 % ============================================================================
 
 \section{Data Management and Visualisation}
+\label{sec:data}
+
+The virtual BMS produces a large and continuous stream of measurements, which is useful only if it is stored reliably, in a structure that can be queried, and shown in a form that operators can read at a glance. This section describes the subscriber service that receives and validates the gateway data, the database schema adopted to store it, the Grafana dashboards and the queries used to compare the baseline and controlled runs. All results refer to the two annual 2025 simulations (52{,}560 ten-minute steps each) run on the group platform with the corrected v2 FMUs.
 
 \subsection{Subscriber and Data Quality Checks}
-% MQTT subscription, range / jump / stuck checks, batched writes.
-\todo{Natalia}
+\label{sec:subscriber}
+
+The subscriber (\texttt{iot/subscriber.py}) is a Python service, based on the course demo, that connects to the Mosquitto broker and subscribes to the topic filter \texttt{group13/+/\#}. Each message published by the gateway carries a JSON payload with the value, its unit and the simulated timestamp, for example \texttt{\{"value": 25.1, "unit": "degC", "ts": "2025-07-15T14:10:00"\}}. The second level of the topic identifies the run (\texttt{baseline} or \texttt{controlled}) and therefore the destination database, while the remaining levels give the name of the point. Clock, command and acknowledgement messages are ignored, since they are part of the control handshake and not measurements, and retained messages are discarded so that stale values left on the broker by a previous run are never stored. Subscriptions use MQTT QoS~1, so that each measurement is delivered at least once.
+
+Before being stored, every value passes three checks. First, a \emph{range check} drops values outside the physical range of their point (for example $-40$ to $60\,^{\circ}$C for temperatures, $0$ to $1500$~W/m$^2$ for direct solar radiation and non-negative values for power). Second, a \emph{jump check} flags temperature changes larger than $5$~K between two consecutive ten-minute readings, which are physically implausible for an indoor zone. Third, a \emph{stuck-sensor check} warns when a temperature or humidity reading repeats exactly the same value for 36 consecutive readings (6~h). Cumulative energies have no upper range, since they grow monotonically during the run. Valid values are converted to the InfluxDB line protocol and written in batches every 2~s through the HTTP API; if the database does not answer, the batch is kept in memory and retried, so that no data are lost during short interruptions.
+
+During the two annual runs the subscriber stored 38 series per run with exactly 52{,}560 values each, i.e.\ 1{,}997{,}280 values per database, with no missing timestamps \todo{confirm no range drops in the logs}.
 
 \subsection{Database Schema}
-% InfluxDB 1.x: databases, measurement, tag, field, timestamp convention, point list (table).
-\todo{Natalia}
+\label{sec:schema}
+
+Data are stored in InfluxDB~1.x, a time-series database optimised for timestamped measurements. The two runs are kept in separate databases, \texttt{base\_building} for the baseline (native EnergyPlus control) and \texttt{controlled\_building} for the controlled run, so that the same query can be applied to both and the results compared directly. Within each database a single measurement, \texttt{points}, is used: the tag \texttt{point} identifies the sensor or quantity, and the field \texttt{value} stores the number. Using one tag rather than one measurement per sensor keeps the schema compact and allows all points to be retrieved with a single \texttt{GROUP BY "point"} query. The timestamp is the simulated time at the \emph{end} of each EnergyPlus step, in local standard time stored with a UTC label; consequently, before grouping by day, timestamps are shifted back by one step, so that the step ending at 00:00 is assigned to the previous day. The stored points are listed in \cref{tab:natalia_points}.
+
+\begin{table}[H]
+\centering
+\caption{Points stored in each database (measurement \texttt{points}, tag \texttt{point}, field \texttt{value}).}
+\label{tab:natalia_points}
+\small
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+Point & Unit & Per zone & Description \\
+\midrule
+\texttt{temperature\_zonaN} & $^{\circ}$C & yes & zone mean air temperature \\
+\texttt{operative\_temperature\_zonaN} & $^{\circ}$C & yes & zone operative temperature \\
+\texttt{humidity\_zonaN} & \% & yes & zone relative humidity \\
+\texttt{co2\_zonaN} & ppm & yes & zone CO$_2$ concentration \\
+\texttt{occupancy\_zonaN} & people & yes & number of occupants \\
+\texttt{setpoint\_zonaN}, \texttt{heating\_setpoint\_zonaN} & $^{\circ}$C & yes & cooling and heating thermostat setpoints \\
+\texttt{outdoor\_temperature}, \texttt{outdoor\_humidity} & $^{\circ}$C, \% & no & outdoor dry-bulb temperature and relative humidity \\
+\texttt{wind\_speed}, \texttt{solar\_direct} & m/s, W/m$^2$ & no & wind speed and direct solar radiation \\
+\texttt{heating\_kw}, \texttt{cooling\_kw}, \texttt{electricity\_kw} & kW & no & average power over the step \\
+\texttt{heating\_kwh}, \texttt{cooling\_kwh}, \texttt{electricity\_kwh} & kWh & no & energy cumulated since the start of the run \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Energies are published both as average power, $P = E_{\Delta t}/\Delta t$, where $E_{\Delta t}$ is the energy of the step and $\Delta t = 600$~s, and as cumulative energy, $E(t) = \sum_{k \le t} E_{\Delta t,k}$, i.e.\ the energy used from the start of the run up to time $t$. The cumulative form makes daily and monthly totals robust to missing samples, since the energy of a period is simply the difference between the last cumulative value of the period and that of the previous one.
 
 \subsection{Grafana Dashboards}
-% Panels: zone temperatures, controlled vs baseline, cooling power, energy KPIs.
-\todo{Natalia}
+\label{sec:grafana}
+
+The stored data are visualised in Grafana through the dashboard \emph{Res\_flat2 -- Group 13}, which reads both databases and is configured on the 2025 simulation year. It contains: (i) a time series of the four zone temperatures of the controlled run; (ii) a comparison panel showing the Zona1 temperature of the controlled and baseline runs together with the outdoor temperature; (iii) a time series of the cooling power of the two runs; and (iv) stat panels with the total cooling and electricity energy of each run, computed as the last value of the cumulative series (\cref{fig:natalia_grafana}). The dashboard definition is exported as JSON in the repository, so that it can be imported in any Grafana instance.
+
+\begin{figure}[H]
+\centering
+\IfFileExists{figures/natalia_grafana_dashboard.png}{\includegraphics[width=\textwidth]{natalia_grafana_dashboard.png}}{\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}Grafana screenshot to be added\vspace{2cm}}}}
+\caption{Grafana dashboard of the annual 2025 runs: zone temperatures, controlled vs baseline comparison, cooling power and energy totals. \todo{add screenshot}}
+\label{fig:natalia_grafana}
+\end{figure}
 
 \subsection{Data Access and Comparison Queries}
-% Daily energy, hours outside the comfort band, baseline vs controlled.
-\todo{Natalia}
+\label{sec:queries}
 
+The data-access notebook (\texttt{iot/data\_access.ipynb}) retrieves the stored series with InfluxQL and processes them with pandas to answer three questions: how much energy the flat uses each day and month, for how long it is uncomfortable, and whether the controller improves anything. Daily energies are obtained from the cumulative series as described above. The monthly baseline profile (\cref{fig:natalia_monthly}) confirms that the flat is cooling-dominated: heating is negligible over the year (2.0~kWh), while cooling reaches its maximum in July and August (302 and 331~kWh). \todo{The cooling energy in October--March and the electricity peak in April (258~kWh vs about 90~kWh in the other months) are under review with the model owners.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{natalia_monthly_energy_baseline.png}
+\caption{Monthly heating, cooling and electricity energy of the baseline run (2025).}
+\label{fig:natalia_monthly}
+\end{figure}
+
+Thermal comfort is assessed with the same definition adopted for the controller evaluation: an interval counts as overheating when a zone is occupied and its operative temperature exceeds $28\,^{\circ}$C. Each ten-minute interval contributes $1/6$~h, and summing over the four zones gives \emph{zone-hours}, not building-level hours. The annual totals of the two runs are compared in \cref{tab:natalia_comparison} and the monthly profiles in \cref{fig:natalia_comparison}.
+
+\begin{table}[H]
+\centering
+\caption{Annual energy and overheating of the baseline and controlled runs (2025). \todo{update after the model check}}
+\label{tab:natalia_comparison}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Indicator & Baseline & Controlled & Change \\
+\midrule
+Heating energy [kWh] & 1.96 & 3.12 & +1.16 kWh \\
+Cooling energy [kWh] & 1444.8 & 1466.3 & +1.5\,\% \\
+Electricity [kWh] & 1300.9 & 1366.0 & +5.0\,\% \\
+Overheating, whole year [zone-h] & 10{,}044 & 8975 & $-10.7$\,\% \\
+Overheating, June--September [zone-h] & 3197 & 2118 & $-33.7$\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{natalia_baseline_vs_controlled.png}
+\caption{Monthly cooling energy (left) and overheating zone-hours (right) of the baseline and controlled runs.}
+\label{fig:natalia_comparison}
+\end{figure}
+
+The two runs are identical outside June--September, when the controller leaves the native EnergyPlus control in place, which confirms that the comparison is fair: same weather, same model and same period. During the active months the controller reduces overheating by about one third, at the cost of 5.0\,\% more electricity and 1.5\,\% more cooling energy over the year. The heating increase is negligible in absolute terms. The controller therefore trades energy for comfort rather than saving energy. \todo{The overheating in October--November, higher than in summer, depends on the model behaviour after September and is under review.}
+
+\paragraph{Key takeaways.} The pipeline stored both annual runs completely and without gaps. A single-measurement, tag-based schema with cumulative energies made the daily, monthly and run-to-run comparisons simple and robust. In summer the rule-based controller reduces overheating by about 34\,\% at the cost of about 5\,\% more electricity.

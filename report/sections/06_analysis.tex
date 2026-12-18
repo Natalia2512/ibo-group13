@@ -13,7 +13,47 @@
 \todo{Syed}
 
 \subsection{Energy Prediction Model}
-% OWNER: Natalia. Target and features, split by days, persistence baseline,
-% Ridge vs gradient boosting, MAE/RMSE, plot, limitations, key takeaways.
-\todo{Natalia}
+\label{sec:forecast}
 
+A controller that knows the cooling demand of the next hour can act earlier, for example by pre-cooling the zones or shifting consumption. A data-driven model was therefore developed to forecast the flat cooling power one hour ahead, using only the data stored in InfluxDB by the virtual BMS (\texttt{ai/forecasting.ipynb}).
+
+\paragraph{Target and features.} The target is the cooling power of the controlled run, $y_{t+1}$, resampled to hourly means (for a power, the hourly mean is the average kW over that hour). Only information available to a controller \emph{at time $t$} is used as input: the cooling power now and in the previous three hours ($y_t, \dots, y_{t-3}$) and at the same hour of the previous day ($y_{t-24}$); the outdoor temperature now and in the previous three hours; the direct solar radiation; the total occupancy of the flat; and the hour of the day and the day of the year, each encoded as a sine--cosine pair, e.g.\ $\sin(2\pi h/24)$ and $\cos(2\pi h/24)$ for the hour $h$, so that 23:00 and 00:00 are close to each other. The final dataset has 8735 hourly samples and 15 features (\cref{fig:natalia_inputs}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{natalia_forecast_daily_inputs.png}
+\caption{Daily means of the cooling power, outdoor temperature and direct solar radiation of the controlled run (2025).}
+\label{fig:natalia_inputs}
+\end{figure}
+
+\paragraph{Training and test split.} Consecutive hours are almost identical, so a random split would place neighbouring hours in both sets and give an optimistic score. The data were therefore split by calendar day: the days from the 22nd to the end of each month form the test set (113~days, 2711~hours) and the remaining days the training set (251~days, 6024~hours). In this way every season is represented in both sets and no day is split between them.
+
+\paragraph{Models.} A forecast is useful only if it beats the naive \emph{persistence} forecast, $\hat{y}_{t+1} = y_t$ (the value in one hour equals the value now). Two models were compared against it: a multivariate linear regression with Ridge regularisation and a gradient boosting regressor (300 trees, maximum depth 3, learning rate 0.05). Both predict the change in the next hour, $\Delta y = y_{t+1} - y_t$, which is then added back to $y_t$; predictions are clipped at zero, since cooling power cannot be negative. Accuracy is measured with the mean absolute error, $\mathrm{MAE} = \frac{1}{N}\sum_i |y_i - \hat{y}_i|$, i.e.\ the average error in kW, and the root mean square error, $\mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_i (y_i - \hat{y}_i)^2}$, which penalises large errors more.
+
+\begin{table}[H]
+\centering
+\caption{One-hour-ahead cooling power forecast on the test days.}
+\label{tab:natalia_forecast}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & MAE [kW] & RMSE [kW] & MAE June--Sept. [kW] \\
+\midrule
+Persistence & 0.037 & 0.125 & 0.084 \\
+Ridge (multivariate linear) & 0.055 & 0.115 & 0.101 \\
+Gradient boosting & \textbf{0.020} & \textbf{0.049} & \textbf{0.037} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.} As shown in \cref{tab:natalia_forecast}, gradient boosting reduces the MAE by 47\,\% with respect to persistence over the whole year and by 56\,\% in June--September, when cooling matters most. The linear model performs worse than persistence in MAE: a linear relation cannot reproduce a cooling demand that switches on and off with the schedule and the season, whereas the tree-based model learns these thresholds. \Cref{fig:natalia_week} shows a summer test week. Cooling follows the step-like native schedule, on during the day and off at night: persistence is always one hour late at every switch-on and switch-off, while gradient boosting anticipates both transitions because it has learnt the daily cycle. The main remaining errors are isolated over-predictions (up to about 1.2~kW on 26 and 27 July).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{natalia_forecast_week.png}
+\caption{One-hour-ahead cooling forecast on the test week 22--28 July 2025: actual value, persistence and gradient boosting.}
+\label{fig:natalia_week}
+\end{figure}
+
+\paragraph{Limitations.} The model is trained on simulated data from a single year and a single control strategy, so it learns the native cooling schedule; with real data, or a different controller, it would need to be retrained. The anomalous cooling profile from October to March, currently under review, is also part of the training data. \todo{retrain after the model check if the data change}
+
+\paragraph{Key takeaways.} A gradient boosting model using only data available at time $t$ forecasts the cooling power one hour ahead with an MAE of 0.020~kW, about half that of persistence, and anticipates the switch-on and switch-off of cooling. The trained model is saved (\texttt{ai/models/forecast.joblib}) and could be published on MQTT and used by the controller.
