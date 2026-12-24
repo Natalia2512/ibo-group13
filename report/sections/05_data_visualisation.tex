@@ -9,7 +9,7 @@
 \section{Data Management and Visualisation}
 \label{sec:data}
 
-The virtual BMS produces a large and continuous stream of measurements, which is useful only if it is stored reliably, in a structure that can be queried, and shown in a form that operators can read at a glance. This section describes the subscriber service that receives and validates the gateway data, the database schema adopted to store it, the Grafana dashboards and the queries used to compare the baseline and controlled runs. All results refer to the two annual 2025 simulations (52{,}560 ten-minute steps each) run on the group platform with the corrected v2 FMUs.
+The virtual BMS produces a large and continuous stream of measurements, which is useful only if it is stored reliably, in a structure that can be queried, and shown in a form that operators can read at a glance. This section describes the subscriber service that receives and validates the gateway data, the database schema adopted to store it, the Grafana dashboards and the queries used to compare the baseline and controlled runs. All results refer to the two annual 2025 simulations (52{,}560 ten-minute steps each) run on the group platform with the validated V3 FMUs.
 
 \subsection{Subscriber and Data Quality Checks}
 \label{sec:subscriber}
@@ -18,7 +18,7 @@ The subscriber (\texttt{iot/subscriber.py}) is a Python service, based on the co
 
 Before being stored, every value passes three checks. First, a \emph{range check} drops values outside the physical range of their point (for example $-40$ to $60\,^{\circ}$C for temperatures, $0$ to $1500$~W/m$^2$ for direct solar radiation and non-negative values for power). Second, a \emph{jump check} flags temperature changes larger than $5$~K between two consecutive ten-minute readings, which are physically implausible for an indoor zone. Third, a \emph{stuck-sensor check} warns when a temperature or humidity reading repeats exactly the same value for 36 consecutive readings (6~h). Cumulative energies have no upper range, since they grow monotonically during the run. Valid values are converted to the InfluxDB line protocol and written in batches every 2~s through the HTTP API; if the database does not answer, the batch is kept in memory and retried, so that no data are lost during short interruptions.
 
-During the two annual runs the subscriber stored 38 series per run with exactly 52{,}560 values each, i.e.\ 1{,}997{,}280 values per database, with no missing timestamps \todo{confirm no range drops in the logs}.
+During the two annual runs the subscriber stored 38 series per run with exactly 52{,}560 values each, i.e.\ 1{,}997{,}280 values per database, with no missing timestamps. No value was dropped by the range check; the stuck-sensor check raised warnings only for readings that are legitimately constant for several hours, such as zone temperatures held at the thermostat setpoint.
 
 \subsection{Database Schema}
 \label{sec:schema}
@@ -57,15 +57,15 @@ The stored data are visualised in Grafana through the dashboard \emph{Res\_flat2
 
 \begin{figure}[H]
 \centering
-\IfFileExists{figures/natalia_grafana_dashboard.png}{\includegraphics[width=\textwidth]{natalia_grafana_dashboard.png}}{\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}Grafana screenshot to be added\vspace{2cm}}}}
-\caption{Grafana dashboard of the annual 2025 runs: zone temperatures, controlled vs baseline comparison, cooling power and energy totals. \todo{add screenshot}}
+\IfFileExists{figures/natalia_grafana_dashboard.png}{\includegraphics[width=0.75\textwidth]{natalia_grafana_dashboard.png}}{\fbox{\parbox{0.9\textwidth}{\centering\vspace{2cm}Grafana screenshot to be added\vspace{2cm}}}}
+\caption{Grafana dashboard of the annual 2025 runs: zone temperatures, controlled vs baseline comparison, cooling power and energy totals.}
 \label{fig:natalia_grafana}
 \end{figure}
 
 \subsection{Data Access and Comparison Queries}
 \label{sec:queries}
 
-The data-access notebook (\texttt{iot/data\_access.ipynb}) retrieves the stored series with InfluxQL and processes them with pandas to answer three questions: how much energy the flat uses each day and month, for how long it is uncomfortable, and whether the controller improves anything. Daily energies are obtained from the cumulative series as described above. The monthly baseline profile (\cref{fig:natalia_monthly}) confirms that the flat is cooling-dominated: heating is negligible over the year (2.0~kWh), while cooling reaches its maximum in July and August (302 and 331~kWh). \todo{The cooling energy in October--March and the electricity peak in April (258~kWh vs about 90~kWh in the other months) are under review with the model owners.}
+The data-access notebook (\texttt{iot/data\_access.ipynb}) retrieves the stored series with InfluxQL and processes them with pandas to answer three questions: how much energy the flat uses each day and month, for how long it is uncomfortable, and whether the controller improves anything. Daily energies are obtained from the cumulative series as described above. The monthly baseline profile (\cref{fig:natalia_monthly}) confirms that the flat is cooling-dominated: heating is negligible over the year (2.1~kWh), while cooling is concentrated in June--September, with its maximum in July and August (302 and 331~kWh), and is zero in October and November. The small cooling demand in January, February and December (28, 49 and 23~kWh) follows the native cooling schedule of the model. The reported electricity (about 86--90~kWh per month, 1050.6~kWh per year) includes only lighting and equipment, so it is identical in the two runs; the electricity of the cooling compressors is not included, and the sensible heating and cooling demands must not be added to it as if they were electrical consumption.
 
 \begin{figure}[H]
 \centering
@@ -78,17 +78,17 @@ Thermal comfort is assessed with the same definition adopted for the controller 
 
 \begin{table}[H]
 \centering
-\caption{Annual energy and overheating of the baseline and controlled runs (2025). \todo{update after the model check}}
+\caption{Annual energy and overheating of the baseline and controlled runs (2025, V3 model). Heating and cooling are sensible thermal demands; electricity covers lighting and equipment only.}
 \label{tab:natalia_comparison}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Indicator & Baseline & Controlled & Change \\
 \midrule
-Heating energy [kWh] & 1.96 & 3.12 & +1.16 kWh \\
-Cooling energy [kWh] & 1444.8 & 1466.3 & +1.5\,\% \\
-Electricity [kWh] & 1300.9 & 1366.0 & +5.0\,\% \\
-Overheating, whole year [zone-h] & 10{,}044 & 8975 & $-10.7$\,\% \\
-Overheating, June--September [zone-h] & 3197 & 2118 & $-33.7$\,\% \\
+Sensible heating demand [kWh] & 2.06 & 3.22 & +1.16 kWh \\
+Sensible cooling demand [kWh] & 1092.7 & 1114.1 & +2.0\,\% \\
+Lighting and equipment electricity [kWh] & 1050.6 & 1050.6 & 0.0\,\% \\
+Overheating, whole year [zone-h] & 3322.5 & 2247.7 & $-32.4$\,\% \\
+Overheating, June--September [zone-h] & 3196.5 & 2117.9 & $-33.7$\,\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -100,6 +100,6 @@ Overheating, June--September [zone-h] & 3197 & 2118 & $-33.7$\,\% \\
 \label{fig:natalia_comparison}
 \end{figure}
 
-The two runs are identical outside June--September, when the controller leaves the native EnergyPlus control in place, which confirms that the comparison is fair: same weather, same model and same period. During the active months the controller reduces overheating by about one third, at the cost of 5.0\,\% more electricity and 1.5\,\% more cooling energy over the year. The heating increase is negligible in absolute terms. The controller therefore trades energy for comfort rather than saving energy. \todo{The overheating in October--November, higher than in summer, depends on the model behaviour after September and is under review.}
+The two runs are practically identical outside June--September, when the controller leaves the native EnergyPlus control in place, which confirms that the comparison is fair: same weather, same model and same period. During the active months the controller reduces overheating by about one third (from 3196.5 to 2117.9 zone-hours), at the cost of a 2.0\,\% higher annual sensible cooling demand; the heating increase is negligible in absolute terms (+1.16~kWh). Almost all the remaining overheating occurs in July and August. A small difference remains in October (117.8 vs 121.7 zone-hours), although the controller is inactive in that month, possibly because the flat ends September in a slightly different thermal state. The controller therefore trades a small amount of cooling energy for a large comfort gain, rather than saving energy.
 
-\paragraph{Key takeaways.} The pipeline stored both annual runs completely and without gaps. A single-measurement, tag-based schema with cumulative energies made the daily, monthly and run-to-run comparisons simple and robust. In summer the rule-based controller reduces overheating by about 34\,\% at the cost of about 5\,\% more electricity.
+\paragraph{Key takeaways.} The pipeline stored both annual runs completely and without gaps. A single-measurement, tag-based schema with cumulative energies made the daily, monthly and run-to-run comparisons simple and robust. Over the year the rule-based controller reduces occupied overheating by 32.4\,\%, at the cost of a 2.0\,\% higher sensible cooling demand.

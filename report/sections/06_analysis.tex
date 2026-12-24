@@ -38,14 +38,14 @@ A controller that knows the cooling demand of the next hour can act earlier, for
 \toprule
 Model & MAE [kW] & RMSE [kW] & MAE June--Sept. [kW] \\
 \midrule
-Persistence & 0.037 & 0.125 & 0.084 \\
-Ridge (multivariate linear) & 0.055 & 0.115 & 0.101 \\
-Gradient boosting & \textbf{0.020} & \textbf{0.049} & \textbf{0.037} \\
+Persistence & 0.032 & 0.124 & 0.084 \\
+Ridge (multivariate linear) & 0.051 & 0.114 & 0.100 \\
+Gradient boosting & \textbf{0.017} & \textbf{0.047} & \textbf{0.036} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Results.} As shown in \cref{tab:natalia_forecast}, gradient boosting reduces the MAE by 47\,\% with respect to persistence over the whole year and by 56\,\% in June--September, when cooling matters most. The linear model performs worse than persistence in MAE: a linear relation cannot reproduce a cooling demand that switches on and off with the schedule and the season, whereas the tree-based model learns these thresholds. \Cref{fig:natalia_week} shows a summer test week. Cooling follows the step-like native schedule, on during the day and off at night: persistence is always one hour late at every switch-on and switch-off, while gradient boosting anticipates both transitions because it has learnt the daily cycle. The main remaining errors are isolated over-predictions (up to about 1.2~kW on 26 and 27 July).
+\paragraph{Results.} As shown in \cref{tab:natalia_forecast}, gradient boosting reduces the MAE by 47\,\% with respect to persistence over the whole year and by 57\,\% in June--September, when cooling matters most. The linear model performs worse than persistence in MAE: a linear relation cannot reproduce a cooling demand that switches on and off with the schedule and the season, whereas the tree-based model learns these thresholds. \Cref{fig:natalia_week} shows a summer test week. Cooling follows the step-like native schedule, on during the day and off at night: persistence is always one hour late at every switch-on and switch-off, while gradient boosting anticipates both transitions because it has learnt the daily cycle. The main remaining errors are isolated over-predictions (up to about 1.2~kW on 26 and 27 July).
 
 \begin{figure}[H]
 \centering
@@ -54,6 +54,6 @@ Gradient boosting & \textbf{0.020} & \textbf{0.049} & \textbf{0.037} \\
 \label{fig:natalia_week}
 \end{figure}
 
-\paragraph{Limitations.} The model is trained on simulated data from a single year and a single control strategy, so it learns the native cooling schedule; with real data, or a different controller, it would need to be retrained. The anomalous cooling profile from October to March, currently under review, is also part of the training data. \todo{retrain after the model check if the data change}
+\paragraph{Limitations.} The model is trained on simulated data from a single year and a single control strategy, so it learns the native cooling schedule; with real data, or a different controller, it would need to be retrained. Outside the cooling season the target is almost always zero, which makes the annual MAE lower than the summer one: the June--September figures are therefore the most representative of the model's usefulness.
 
-\paragraph{Key takeaways.} A gradient boosting model using only data available at time $t$ forecasts the cooling power one hour ahead with an MAE of 0.020~kW, about half that of persistence, and anticipates the switch-on and switch-off of cooling. The trained model is saved (\texttt{ai/models/forecast.joblib}) and could be published on MQTT and used by the controller.
+\paragraph{Key takeaways.} A gradient boosting model using only data available at time $t$ forecasts the cooling power one hour ahead with an MAE of 0.017~kW over the year and 0.036~kW in summer, about half that of persistence, and anticipates the switch-on and switch-off of cooling. The trained model is saved (\texttt{ai/models/forecast.joblib}) and could be published on MQTT and used by the controller.

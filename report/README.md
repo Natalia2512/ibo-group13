@@ -32,7 +32,7 @@ Edit **only your own file or subsection**. This avoids merge conflicts.
 3. Add citations to `references.bib` with the key `firstauthorYEARword`, and cite them with `\cite{key}`.
 4. Mark anything you still need to check with `\todo{...}`: it shows in red in the PDF.
 5. Before you start working, **pull** (GitHub Desktop → Fetch origin → Pull). When you finish, commit and **push**.
-6. Final numbers come from the corrected v2 annual FMU runs (2025, shading control fixed). Do not use v1 numbers.
+6. Final numbers come from the validated **V3** annual FMU runs (2025: shading control fixed, year-round natural ventilation, corrected electricity reporting; see Pooriya's Delivery V3 rev1). Do not use V1 or V2 numbers.
 
 ## Compile locally (optional)
 
