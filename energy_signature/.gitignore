@@ -1,6 +1,7 @@
 /data/
 /results/
-/Group13_Lab02_Delivery_v2*/
+/results_v3/
+/Group13_Lab02_Delivery_v*/
 *.zip
 *.epw
 *.csv
