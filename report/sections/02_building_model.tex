@@ -26,5 +26,18 @@
 \subsection{Weather Data}
 % OWNER: Syed. Larnaca TMY (design phase) and Larnaca 2025 ERA5/Open-Meteo EPW (operation),
 % conversion steps, checks, comparison plots.
-\todo{Syed}
+\label{sec:syed_weather}
+
+Design optimisation used a Meteonorm 8.2 typical meteorological year (TMY). Both operational simulations used the same 2025 EnergyPlus Weather (EPW) file. The two weather files specify Larnaca Airport at 34.883$^{\circ}$\,N, 33.633$^{\circ}$\,E and 2\,m above sea level.
+
+The course platform converted Open-Meteo's ERA5 reanalysis~\cite{openmeteo2026historical} to local standard time (UTC+2) throughout 2025. The weather is modelled for a grid cell centred at 35.00$^{\circ}$\,N, 33.75$^{\circ}$\,E. Hourly mean irradiance (W/m$^2$) was converted to energy per unit area (Wh/m$^2$) for the preceding hour. Both files contained 8,760 consecutive hourly records with valid dry-bulb temperatures and global horizontal irradiation. The 2025 EPW was identical to the files embedded in both functional mock-up units (FMUs).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{syed_weather.png}
+  \caption{Larnaca weather by month. Panel (a) shows mean dry-bulb temperature and panel (b) shows total global horizontal irradiation.}
+  \label{fig:syed_weather}
+\end{figure}
+
+The mean outdoor temperature in 2025 was 21.70\,$^{\circ}$C, compared with 20.34\,$^{\circ}$C in the TMY (Figure~\ref{fig:syed_weather}). February was the only month cooler than its TMY counterpart. November showed the largest difference (+3.44\,$^{\circ}$C). Annual global horizontal irradiation was 1,987.33\,kWh/m$^2$ in 2025 and 1,820.11\,kWh/m$^2$ in the TMY (+9.19\%). Using the same 2025 file for both operational runs held weather constant in the control comparison.
 
