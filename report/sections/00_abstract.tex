@@ -10,7 +10,13 @@
 \addcontentsline{toc}{section}{Abstract}
 % ~4 short paragraphs: context and goal; phase 1 (design optimisation); phase 2 (virtual BMS
 % and control); data, energy signature and forecasting with the key numbers.
-\todo{abstract}
+Buildings account for a large share of energy use and emissions in Europe, and in hot Mediterranean climates their demand is driven by cooling. This report presents the design and operational optimisation of \emph{Res\_flat2}, a residential flat of 65.5~m$^2$ in Larnaca, Cyprus, modelled in EnergyPlus.
+
+In the first phase, eleven design parameters were varied in a Latin hypercube design of experiment. The simulations trained a Gaussian process surrogate, on which the NSGA-II genetic algorithm minimised primary energy and discomfort hours. The selected design, verified in EnergyPlus, reduces primary energy by 84.4\,\%, from 42.39 to 6.63~kWh/m$^2$ per year, and discomfort from 1741 to 30~h.
+
+In the second phase, the optimised model was exported as Functional Mock-up Units and connected to a virtual Building Management System based on MQTT, InfluxDB and Grafana. A rule-based controller acting on the cooling setpoints was compared with the native control over the whole of 2025. It reduces occupied overheating by 32.4\,\%, at the cost of a 2.0\,\% higher sensible cooling demand.
+
+The stored data were used to derive the energy signature of the flat and to train a one-hour-ahead forecast of the cooling power. Weekly outdoor temperature explains about 80\,\% of the variation in cooling, and a gradient boosting model reaches a mean absolute error of 0.017~kW, 48\,\% lower than persistence.
 
 \paragraph{Keywords:} Building Performance Simulation, EnergyPlus, Surrogate Model,
 Design Optimisation, Virtual Building Management System, FMU, MQTT, InfluxDB, Grafana,
@@ -21,6 +27,28 @@ Energy Signature, Time-Series Forecasting.
 % One page: objectives, what was done, main quantitative results, main conclusions.
 % Only place with lists: numbered list of main steps + bullet list of key results
 % (value + % change against the baseline).
-\todo{executive summary}
+The project had two objectives: to find a design of the flat that lowers both energy use and discomfort, and to test an external controller on the optimised flat through a virtual Building Management System (BMS). The work was carried out in the following steps.
+
+\begin{enumerate}
+  \item \textbf{Design of experiment:} 150 training and 30 test simulations (one of which failed) were sampled with a Latin hypercube over eleven parameters of envelope, shading, natural ventilation and lighting.
+  \item \textbf{Surrogate model:} a Gaussian process was selected over a random forest for every output and refined with 30 further simulations close to the optimum.
+  \item \textbf{Optimisation:} NSGA-II minimised primary energy and discomfort hours. The balanced design on the Pareto front was selected and simulated again in EnergyPlus.
+  \item \textbf{Virtual BMS:} the optimised model was exported as two FMUs and coupled, through a gateway, to MQTT, InfluxDB and Grafana.
+  \item \textbf{Control:} a rule-based controller adjusted the cooling setpoint of each zone between 26 and 28\,$^{\circ}$C from June to September.
+  \item \textbf{Analysis:} the two annual runs of 2025 (52{,}560 ten-minute steps each) were compared and used for the energy signature and the forecast.
+\end{enumerate}
+
+\noindent The main results are listed below. The first three refer to the design phase (typical year, against the original model); the others refer to the operational phase (2025, against the native control).
+
+\begin{itemize}
+  \item Primary energy: 6.63~kWh/m$^2$ per year ($-84.4$\,\%).
+  \item Net cooling need: 881.1~kWh ($-85.0$\,\%).
+  \item Discomfort hours: 30~h ($-98.3$\,\%).
+  \item Occupied overheating under control: 2247.7~zone-hours ($-32.4$\,\%).
+  \item Sensible cooling demand under control: 1114.1~kWh (+2.0\,\%).
+  \item Cooling forecast one hour ahead: MAE of 0.017~kW ($-48$\,\% against persistence).
+\end{itemize}
+
+\noindent Most of the energy saving comes from the design. The controller does not save energy: it exchanges a small increase in cooling for a large reduction in overheating. The two phases use different weather files and comfort indicators, so their results must not be added or compared directly.
 \newpage
 

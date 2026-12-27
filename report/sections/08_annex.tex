@@ -9,5 +9,26 @@
 \section{Annex}
 % Code repository: https://github.com/Natalia2512/ibo-group13
 % Extra figures and tables.
-\todo{annex}
+The code, the dashboard, the weather file and the source of this report are available in the group repository, \url{https://github.com/Natalia2512/ibo-group13}. \Cref{tab:annex_files} lists the main files.
+
+\begin{table}[H]
+\centering
+\caption{Main files of the group repository.}
+\label{tab:annex_files}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+File & Content \\
+\midrule
+\texttt{gateway.py} & exchange of data between the FMUs and MQTT \\
+\texttt{controller\_optimised.py} & rule-based cooling controller \\
+\texttt{subscriber.py} & data checks and storage in InfluxDB \\
+\texttt{grafana\_dashboard.json} & definition of the Grafana dashboard \\
+\texttt{data\_access.ipynb} & queries on energy and comfort, comparison of the two runs \\
+\texttt{forecasting.ipynb} & forecast of the cooling power one hour ahead \\
+\texttt{energy\_signature/} & energy signature notebook and instructions \\
+\texttt{weather/} & Larnaca 2025 weather file (EPW) \\
+\bottomrule
+\end{tabularx}
+\end{table}
 

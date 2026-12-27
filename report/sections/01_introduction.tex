@@ -10,13 +10,51 @@
 
 \subsection{Background}
 % Why building optimisation matters (EPBD, energy use of buildings), role of simulation + ICT.
-\todo{background}
+Buildings account for 40\,\% of final energy consumption in the European Union and for 36\,\% of its energy-related greenhouse gas emissions, and three quarters of the stock are still energy-inefficient~\cite{eu2024epbd}. The recast Energy Performance of Buildings Directive addresses both the envelope and the way buildings are operated, including their automation and control. In hot Mediterranean climates such as that of Larnaca, Cyprus, the demand of a residential flat is dominated by cooling, and the quality of a design is measured not only by the energy it saves but also by the hours of overheating it avoids.
+
+Building performance simulation makes it possible to evaluate these aspects before any physical intervention. EnergyPlus~\cite{crawley2001energyplus} solves the coupled heat balance of zones, envelope and systems at sub-hourly time steps, but each annual run takes far longer than the evaluation of a statistical model, and an optimisation may need thousands of evaluations. Surrogate models trained on a limited set of simulations remove this bottleneck. In the operational phase, information and communication technologies (ICT) play a similar enabling role: message brokers, time-series databases and dashboards turn the measurements of a building into information that a controller, or an operator, can act upon.
 
 \subsection{Objectives and Project Workflow}
 % Objectives of the two phases for Res_flat2 in Larnaca.
 % Include ONE pipeline figure of the whole project (fig:pipeline):
 % IDF + EPW -> DoE -> surrogate -> optimised IDF -> FMU -> gateway/MQTT -> InfluxDB -> Grafana -> analysis.
-\todo{objectives}
+The project applies this approach to \emph{Res\_flat2}, a residential flat of 65.5~m$^2$ with four thermal zones (Zona1--Zona4), located in Larnaca. It has two objectives, one for each phase. The first phase searches for a combination of envelope, shading, ventilation and lighting parameters that reduces both primary energy and thermal discomfort with respect to the original model. The second phase operates the optimised flat as if it were a real building: it is coupled to a virtual Building Management System (BMS), and an external controller is tested against the native control over the whole of 2025.
+
+\Cref{fig:pipeline} summarises the workflow. In the design phase, EnergyPlus runs driven by a design of experiment on the Larnaca typical meteorological year train a surrogate model, on which a genetic algorithm searches for the optimal designs; the selected design is then simulated again in EnergyPlus. In the operational phase, the optimised model is exported as two Functional Mock-up Units (FMUs), one for the baseline and one for the controlled run, and simulated with the 2025 weather. A gateway publishes the measurements of each ten-minute step on MQTT and applies the setpoints returned by the controller; a subscriber stores the measurements in InfluxDB, from which they are read by the Grafana dashboards and by the analysis notebooks.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 6mm, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=24mm, inner sep=2pt},
+  design/.style={box, fill=blue!8}, oper/.style={box, fill=orange!12}, ana/.style={box, fill=green!10},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[design] (idf) {IDF model +\\TMY weather};
+\node[design, right=of idf] (doe) {Design of\\experiment};
+\node[design, right=of doe] (sur) {Surrogate\\model};
+\node[design, right=of sur] (opt) {NSGA-II\\optimisation};
+\node[design, right=of opt] (best) {Optimised IDF\\(verified)};
+\node[oper, below=16mm of best] (fmu) {FMUs + 2025\\weather};
+\node[oper, left=of fmu] (gw) {Gateway};
+\node[oper, left=of gw] (mqtt) {MQTT broker};
+\node[oper, left=of mqtt] (subs) {Subscriber};
+\node[oper, left=of subs] (db) {InfluxDB};
+\node[oper, below=of mqtt] (ctrl) {Rule-based\\controller};
+\node[ana, below=of db] (graf) {Grafana\\dashboards};
+\node[ana, right=of graf] (an) {Signature and\\forecast};
+\draw[arr] (idf)--(doe); \draw[arr] (doe)--(sur); \draw[arr] (sur)--(opt); \draw[arr] (opt)--(best);
+\draw[arr] (best)--(fmu);
+\draw[arr,{Stealth[length=2mm]}-{Stealth[length=2mm]}] (fmu)--(gw);
+\draw[arr,{Stealth[length=2mm]}-{Stealth[length=2mm]}] (gw)--(mqtt);
+\draw[arr] (mqtt)--(subs); \draw[arr] (subs)--(db);
+\draw[arr,{Stealth[length=2mm]}-{Stealth[length=2mm]}] (mqtt)--(ctrl);
+\draw[arr] (db)--(graf); \draw[arr] (db.south east)--(an.north west);
+\node[anchor=south west, font=\footnotesize\bfseries] at (idf.north west) {Phase 1: design optimisation};
+\node[anchor=south west, font=\footnotesize\bfseries] at (db.north west) {Phase 2: operation and analysis};
+\end{tikzpicture}
+\caption{Workflow of the project, from the original building model to the analysis of the two annual operational runs.}
+\label{fig:pipeline}
+\end{figure}
 
 \subsection{State of the Art}
 % Each owner: 1 paragraph per paper (aim, method, key result, link to our work), \cite{key}.
@@ -40,5 +78,9 @@ Weekly averages can conceal short periods of discomfort. Palmer Real et al.~\cit
 
 \subsubsection{Data-Driven Energy Prediction}
 % OWNER: Natalia
-\todo{Natalia}
+\label{sec:natalia_literature}
+
+Wang et al.~\cite{wang2020building} compared twelve ways of predicting the cooling load of a university building in California from two years of hourly data: seven shallow learning models, two deep learning models and three heuristics that simply repeat past values. One hour ahead, a Long Short-Term Memory (LSTM) network and extreme gradient boosting (XGBoost) were the most accurate, with a coefficient of variation of the root mean square error, CV(RMSE), of 20.2\,\% and 21.1\,\% on the test data. The best heuristic, the load of the previous day, reached 29.9\,\%, whereas linear and Ridge regression (38.2\,\% and 37.8\,\%) did not even match it. The study supports two choices of the present work: a naive forecast is reported as the reference, and a linear model is compared with a tree-based one. Solar radiation, which the authors could not include for lack of data, is available from the virtual BMS and is used here as an input.
+
+Touzani et al.~\cite{touzani2018gradient} tested gradient boosting as a baseline model of energy consumption on 410 commercial buildings. In more than 80\,\% of the cases it improved both $R^2$ and CV(RMSE) with respect to a piecewise linear regression, taken as industry best practice, and to a random forest. The result matters for the Larnaca flat because it was obtained on a large and varied set of buildings rather than on a single one. Gradient boosting builds many small decision trees in sequence, each correcting the error left by the previous ones, and can therefore reproduce a load that switches on and off with the schedule. In both studies the data come from real non-residential buildings; \cref{sec:forecast} applies the same family of models to a simulated flat, so the error values are not directly comparable.
 
