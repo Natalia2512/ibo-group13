@@ -10,7 +10,117 @@
 
 \subsection{Energy Signature}
 % OWNER: Syed. Method, dataset, results (heating/cooling vs outdoor temperature), interpretation, key takeaways.
-\todo{Syed}
+\label{sec:syed_signature}
+
+The V3 simulations used the same optimised flat and 2025 weather. Native control was compared with external cooling control from June to September. In both runs, natural ventilation was available throughout the year whenever the temperature conditions were met. Sensible heating and cooling were summed separately across Zona1--Zona4. These outputs include heat exchanged with the supply air~\cite{energyplus2021zone}.
+
+\paragraph{Weekly aggregation.}
+The weekly signatures were calculated from 8,760 hourly means per run in local standard time (UTC+2). Each series was checked against 52,560 ten-minute readings. The subscriber's UTC label was removed without shifting the clock, and ten minutes were subtracted to obtain interval starts. All hourly temperatures and sensible powers were reproduced. Every hour-end outdoor temperature also matched the EPW.
+
+The heating and cooling analyses covered October--March and April--September, respectively. The V3 thermostat control type was fixed at dual setpoint throughout the year. Only complete Monday--Sunday weeks within each window were used. All 168 hours counted, including zero loads. A straight line was fitted separately for each run and window by ordinary least squares.
+
+\begin{equation}
+  \widehat{P}_{w}=b+m\,\overline{T}_{\mathrm{out},w}.
+  \label{eq:syed_week}
+\end{equation}
+
+For week $w$, $\widehat{P}_{w}$ is the fitted mean sensible power across the four zones (W) and $\overline{T}_{\mathrm{out},w}$ is the mean outdoor dry-bulb temperature ($^{\circ}$C). The slope $m$ measures the change in W per $^{\circ}$C. The intercept $b$ is the extrapolated power at 0\,$^{\circ}$C.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{syed_signature.png}
+  \caption{Weekly sensible power against outdoor temperature. Heating points nearly coincide. Only the non-negative portions of the cooling fits are drawn. Each cooling fit uses all 25 weeks.}
+  \label{fig:syed_signature}
+\end{figure}
+
+\paragraph{Heating.}
+In both runs, 16 of 24 complete weeks recorded zero heating (Figure~\ref{fig:syed_signature}a). The highest weekly mean was only 318\,mW, in the week beginning 24 February. Outdoor temperature explained less than 2\% of the weekly variation ($R^2=0.017$), so the heating slope has little practical value.
+
+\paragraph{Cooling.}
+Across 25 weeks spanning 16.60 to 31.88\,$^{\circ}$C, a 1\,$^{\circ}$C warmer week was associated with 39.89\,W more cooling in the baseline run and 41.67\,W more under control (Figure~\ref{fig:syed_signature}b and Table~\ref{tab:syed_fit}). The lines explained 81.1\% and 79.4\% of weekly variation, respectively. Their slopes cannot isolate the effect of control.
+
+\begin{table}[H]
+  \centering
+  \caption{Cooling fits from Equation~\eqref{eq:syed_week}. $R^2$ and root mean square error (RMSE) use the fitted weeks.}
+  \label{tab:syed_fit}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Run & $m$ (W/$^{\circ}$C) & $b$ (W) & $R^2$ & RMSE (W) \\
+    \midrule
+    Baseline & 39.89 & $-$811.10 & 0.811 & 79.00 \\
+    Controlled & 41.67 & $-$852.46 & 0.794 & 87.04 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Weekly cooling differences.}
+The similar slopes in Table~\ref{tab:syed_fit} conceal changes in opposite directions (Figure~\ref{fig:syed_paired_cooling}). Under control, mean cooling fell by 21.2\,W in the week beginning 2 June and rose by 39.1\,W in the hottest week, beginning 11 August (31.88\,$^{\circ}$C).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{syed_paired_cooling.png}
+  \caption{Weekly mean cooling power under control minus baseline. Dots mark weeks with no change.}
+  \label{fig:syed_paired_cooling}
+\end{figure}
+
+\paragraph{Cooling at mild temperatures.}
+Both lines predict negative cooling in mild weeks. Equation~\eqref{eq:syed_hinge} allows demand to remain flat below a fitted temperature and rise above it.
+
+\begin{equation}
+  \widehat{P}_{w}=a+s\,\max(0,\overline{T}_{\mathrm{out},w}-T_c).
+  \label{eq:syed_hinge}
+\end{equation}
+
+The base power $a$ (W) and slope $s$ (W/$^{\circ}$C) are non-negative. The change point $T_c$ is the weekly mean outdoor temperature that minimises the residual sum of squares. Candidates were spaced 0.1\,$^{\circ}$C apart, with at least four training weeks on each side.
+
+Above 23.9\,$^{\circ}$C in the baseline and 24.3\,$^{\circ}$C under control, fitted cooling rose by 70.15 and 78.40\,W/$^{\circ}$C, respectively (Figure~\ref{fig:syed_change_point}a). These outdoor thresholds describe weekly demand and are distinct from thermostat settings.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{syed_change_point.png}
+  \caption{Cooling curves for all 25 weeks (a) and errors on withheld weeks (b). The middle bars show the straight line with negative predictions set to zero.}
+  \label{fig:syed_change_point}
+\end{figure}
+
+The 25 weeks were split into five blocks in date order. Each block was withheld once while the models were refitted on the remaining 20 weeks. Under control, pooled RMSE was 176.8\,W for the line, 97.0\,W with a zero floor and 77.5\,W for the change-point model (Figure~\ref{fig:syed_change_point}b). The change-point model improved on the zero floor in three of five blocks. Its threshold ranged from 23.3 to 25.9\,$^{\circ}$C across fits. The 0.4\,$^{\circ}$C gap between runs is small relative to this variation. The test covers one season.
+
+\paragraph{Time of day and overheating.}
+Each ten-minute interval with positive occupancy and operative temperature above 28\,$^{\circ}$C contributed one sixth of a zone-hour per affected zone. All four zones had positive scheduled occupancy throughout the year, including fractional counts. This limits the interpretation of the indicator as a measure of individual exposure. Figure~\ref{fig:syed_time_of_day} groups the 122 days from June to September by local start hour.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{syed_time_of_day.png}
+  \caption{June--September totals by hour. Panel (a) shows controlled minus baseline cooling. Panel (b) shows baseline minus controlled overheating. Shading marks 09:00 to 14:00 local standard time.}
+  \label{fig:syed_time_of_day}
+\end{figure}
+
+Between 09:00 and 14:00, the setpoint fell from 28 to 26\,$^{\circ}$C in 25.8\% of ten-minute observations across the four zones. In these hours, control added 36.80\,kWh of sensible cooling and avoided 606.33 zone-hours of overheating, or 56.2\% of the June--September reduction. From 14:00 to 22:00, the flat received 18.62\,kWh less cooling.
+
+\paragraph{Annual interpretation.}
+Overheating fell by 33.75\% from June to September and 32.35\% over the year (Table~\ref{tab:syed_control_period}). The controlled run recorded an additional 3.83 zone-hours in October despite identical cooling setpoints outside summer. This reduced the net annual benefit from 1,078.67 to 1,074.83 zone-hours. October and November together accounted for 3.8\% of baseline overheating. The cause of the residual October difference cannot be isolated from these runs.
+
+\begin{table}[H]
+  \centering
+  \caption{Occupied overheating in 2025 (zone-hours). Avoided overheating is the baseline minus the controlled value, calculated before rounding.}
+  \label{tab:syed_control_period}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Period & Baseline & Controlled & Avoided \\
+    \midrule
+    June--September & 3,196.50 & 2,117.83 & 1,078.67 \\
+    October & 117.83 & 121.67 & $-$3.83 \\
+    November & 8.17 & 8.17 & 0.00 \\
+    January--May and December & 0.00 & 0.00 & 0.00 \\
+    \midrule
+    Full year & 3,322.50 & 2,247.67 & 1,074.83 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Annual sensible cooling increased from 1,092.67 to 1,114.05\,kWh. Of the baseline total, 109.50\,kWh occurred outside April--September. Similarly, 1.95 of the 2.06\,kWh of baseline heating occurred outside October--March. The seasonal fits therefore cover only part of the annual heat transfer.
+
+\paragraph{Key takeaways.}
+Weekly outdoor temperature explained about four fifths of the variation in sensible cooling. External control reduced annual occupied overheating by 32.35\% while sensible cooling demand rose by 1.96\%. The V3 electricity signal covered lighting and equipment only and totalled 1,050.59\,kWh in each run. HVAC compressor electricity was excluded, so the change in total electricity use cannot be inferred.
 
 \subsection{Energy Prediction Model}
 \label{sec:forecast}

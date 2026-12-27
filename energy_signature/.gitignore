@@ -1,0 +1,10 @@
+/data/
+/results/
+/results_v3/
+/Group13_Lab02_Delivery_v*/
+*.zip
+*.epw
+*.csv
+*.fmu
+*.idf
+.ipynb_checkpoints/
