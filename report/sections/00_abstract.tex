@@ -16,7 +16,7 @@ In the first phase, eleven design parameters were varied in a Latin hypercube de
 
 In the second phase, the optimised model was exported as Functional Mock-up Units and connected to a virtual Building Management System based on MQTT, InfluxDB and Grafana. A rule-based controller acting on the cooling setpoints was compared with the native control over the whole of 2025. It reduces occupied overheating by 32.4\,\%, at the cost of a 2.0\,\% higher sensible cooling demand.
 
-The stored data were used to derive the energy signature of the flat and to train a one-hour-ahead forecast of the cooling power. Weekly outdoor temperature explains about 80\,\% of the variation in cooling, and a gradient boosting model reaches a mean absolute error of 0.017~kW, 48\,\% lower than persistence.
+The stored data were used to derive the energy signature of the flat and to train a one-hour-ahead forecast of the cooling power. Weekly outdoor temperature explains about 80\,\% of the variation in cooling, and a gradient boosting model reaches a mean absolute error of 11.4~W, 31\,\% lower than a forecast that repeats the previous day.
 
 \paragraph{Keywords:} Building Performance Simulation, EnergyPlus, Surrogate Model,
 Design Optimisation, Virtual Building Management System, FMU, MQTT, InfluxDB, Grafana,
@@ -46,7 +46,7 @@ The project had two objectives: to find a design of the flat that lowers both en
   \item Discomfort hours: 30~h ($-98.3$\,\%).
   \item Occupied overheating under control: 2247.7~zone-hours ($-32.4$\,\%).
   \item Sensible cooling demand under control: 1114.1~kWh (+2.0\,\%).
-  \item Cooling forecast one hour ahead: MAE of 0.017~kW ($-48$\,\% against persistence).
+  \item Cooling forecast one hour ahead: MAE of 11.4~W ($-31$\,\% against repeating the previous day).
 \end{itemize}
 
 \noindent Most of the energy saving comes from the design. The controller does not save energy: it exchanges a small increase in cooling for a large reduction in overheating. The two phases use different weather files and comfort indicators, so their results must not be added or compared directly.
