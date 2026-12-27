@@ -88,7 +88,7 @@ Sensible heating demand [kWh] & 2.06 & 3.22 & +1.16 kWh \\
 Sensible cooling demand [kWh] & 1092.7 & 1114.1 & +2.0\,\% \\
 Lighting and equipment electricity [kWh] & 1050.6 & 1050.6 & 0.0\,\% \\
 Overheating, whole year [zone-h] & 3322.5 & 2247.7 & $-32.4$\,\% \\
-Overheating, June--September [zone-h] & 3196.5 & 2117.9 & $-33.7$\,\% \\
+Overheating, June--September [zone-h] & 3196.5 & 2117.8 & $-33.7$\,\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -100,6 +100,6 @@ Overheating, June--September [zone-h] & 3196.5 & 2117.9 & $-33.7$\,\% \\
 \label{fig:natalia_comparison}
 \end{figure}
 
-The two runs are practically identical outside June--September, when the controller leaves the native EnergyPlus control in place, which confirms that the comparison is fair: same weather, same model and same period. During the active months the controller reduces overheating by about one third (from 3196.5 to 2117.9 zone-hours), at the cost of a 2.0\,\% higher annual sensible cooling demand; the heating increase is negligible in absolute terms (+1.16~kWh). Almost all the remaining overheating occurs in July and August. A small difference remains in October (117.8 vs 121.7 zone-hours), although the controller is inactive in that month, possibly because the flat ends September in a slightly different thermal state. The controller therefore trades a small amount of cooling energy for a large comfort gain, rather than saving energy.
+The two runs are practically identical outside June--September, when the controller leaves the native EnergyPlus control in place, which confirms that the comparison is fair: same weather, same model and same period. During the active months the controller reduces overheating by about one third (from 3196.5 to 2117.8 zone-hours), at the cost of a 2.0\,\% higher annual sensible cooling demand; the heating increase is negligible in absolute terms (+1.16~kWh). Almost all the remaining overheating occurs in July and August. A small difference remains in October (117.8 vs 121.7 zone-hours), although the controller is inactive in that month, possibly because the flat ends September in a slightly different thermal state. The controller therefore trades a small amount of cooling energy for a large comfort gain, rather than saving energy.
 
 \paragraph{Key takeaways.} The pipeline stored both annual runs completely and without gaps. A single-measurement, tag-based schema with cumulative energies made the daily, monthly and run-to-run comparisons simple and robust. Over the year the rule-based controller reduces occupied overheating by 32.4\,\%, at the cost of a 2.0\,\% higher sensible cooling demand.
